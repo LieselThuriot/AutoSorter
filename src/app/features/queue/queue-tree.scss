@@ -1,0 +1,179 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-height: 0;
+}
+
+.tree {
+  flex: 1;
+  overflow: auto;
+  padding: 0 var(--as-space-2) var(--as-space-2);
+}
+
+.row {
+  --indent: calc(var(--level) * 16px);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--as-space-2);
+  min-height: 32px;
+  padding: 2px var(--as-space-1) 2px calc(var(--as-space-1) + var(--indent));
+  border-radius: var(--as-radius-sm);
+  color: var(--as-text);
+  font-size: var(--as-font-size);
+  cursor: default;
+  user-select: none;
+  outline: none;
+
+  &:hover {
+    background: var(--as-surface-hover);
+  }
+  &.selected {
+    background: var(--as-accent-subtle);
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 4px;
+      bottom: 4px;
+      width: 2px;
+      border-radius: 1px;
+      background: var(--as-accent);
+    }
+  }
+  &:focus-visible {
+    box-shadow: inset 0 0 0 1px var(--as-accent);
+  }
+  &.group .label {
+    font-weight: 600;
+  }
+  &.has-poster {
+    padding-top: var(--as-space-1);
+    padding-bottom: var(--as-space-1);
+  }
+  &.dropped {
+    color: var(--as-text-muted);
+  }
+  &:not(:hover, :focus-within, .selected) .more {
+    visibility: hidden;
+  }
+}
+
+.toggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: var(--as-text-muted);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--as-text);
+  }
+}
+
+.poster {
+  flex: none;
+  width: 32px;
+  height: 44px;
+  border-radius: 4px;
+  object-fit: cover;
+  background: var(--as-neutral-subtle);
+}
+
+.kind-icon {
+  color: var(--as-text-muted);
+}
+
+.selected .kind-icon {
+  color: var(--as-accent);
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.title-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--as-space-2);
+  min-width: 0;
+}
+
+.label,
+.dest,
+.secondary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count {
+  flex: none;
+  font-size: var(--as-font-size-sm);
+  color: var(--as-text-muted);
+}
+
+.secondary,
+.dest {
+  font-size: var(--as-font-size-sm);
+  color: var(--as-text-muted);
+}
+
+.dest {
+  font-family: var(--as-font-mono);
+}
+
+.meta {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--as-space-1);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 45%;
+}
+
+.issue-text {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.progress {
+  width: 72px;
+}
+
+.retry {
+  height: 22px;
+}
+
+.more {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+.menu-anchor {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

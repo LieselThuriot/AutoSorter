@@ -1,0 +1,298 @@
+// Global styles for the `ui` directives and overlay content (menus, dialogs, toasts, tooltips),
+// which render outside of any component's encapsulated styles.
+
+// ---------------------------------------------------------------- Buttons
+.ui-button {
+  --ui-button-bg: var(--as-surface-raised);
+  --ui-button-bg-hover: var(--as-surface-hover);
+  --ui-button-fg: var(--as-text);
+  --ui-button-border: var(--as-border);
+
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--as-space-2);
+  height: var(--as-control-height);
+  padding: 0 var(--as-space-3);
+  border: 1px solid var(--ui-button-border);
+  border-radius: var(--as-radius);
+  background: var(--ui-button-bg);
+  color: var(--ui-button-fg);
+  font-family: var(--as-font);
+  font-size: var(--as-font-size);
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--as-transition),
+    border-color var(--as-transition),
+    color var(--as-transition);
+
+  &:hover:not(:disabled, [aria-disabled='true']) {
+    background: var(--ui-button-bg-hover);
+  }
+  &:active:not(:disabled, [aria-disabled='true']) {
+    filter: brightness(0.95);
+  }
+  &:disabled,
+  &[aria-disabled='true'] {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .app-icon {
+    margin: 0 0 0 calc(var(--as-space-1) * -1);
+  }
+}
+
+.ui-button--primary {
+  --ui-button-bg: var(--as-accent);
+  --ui-button-bg-hover: var(--as-accent-hover);
+  --ui-button-fg: var(--as-accent-text);
+  --ui-button-border: transparent;
+}
+.ui-button--danger {
+  --ui-button-bg: var(--as-danger);
+  --ui-button-bg-hover: var(--as-danger-hover);
+  --ui-button-fg: #fff;
+  --ui-button-border: transparent;
+}
+.ui-button--ghost {
+  --ui-button-bg: transparent;
+  --ui-button-bg-hover: var(--as-surface-hover);
+  --ui-button-fg: var(--as-text-secondary);
+  --ui-button-border: transparent;
+  &:hover:not(:disabled, [aria-disabled='true']) {
+    color: var(--as-text);
+  }
+}
+.ui-button--sm {
+  height: var(--as-control-height-sm);
+  padding: 0 var(--as-space-2);
+  font-size: var(--as-font-size-sm);
+}
+.ui-icon-button {
+  width: var(--as-control-height);
+  padding: 0;
+  .app-icon {
+    margin: 0;
+  }
+  &.ui-button--sm {
+    width: var(--as-control-height-sm);
+  }
+}
+
+// ---------------------------------------------------------------- Inputs
+.ui-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--as-control-height);
+  padding: 0 var(--as-space-3);
+  border: 1px solid var(--as-border);
+  border-radius: var(--as-radius);
+  background: var(--as-surface);
+  color: var(--as-text);
+  font-family: var(--as-font);
+  font-size: var(--as-font-size);
+  transition: border-color var(--as-transition);
+
+  &::placeholder {
+    color: var(--as-text-muted);
+  }
+  &:hover:not(:disabled) {
+    border-color: var(--as-border-strong);
+  }
+  &:focus-visible {
+    outline: none;
+    border-color: var(--as-accent);
+    box-shadow: 0 0 0 1px var(--as-accent);
+  }
+  &[aria-invalid='true'] {
+    border-color: var(--as-danger);
+    &:focus-visible {
+      box-shadow: 0 0 0 1px var(--as-danger);
+    }
+  }
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+textarea.ui-input {
+  height: auto;
+  min-height: 72px;
+  padding: var(--as-space-2) var(--as-space-3);
+  resize: vertical;
+}
+select.ui-input {
+  appearance: none;
+  padding-right: 28px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23888c94'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 6px center;
+  background-size: 18px;
+  option {
+    background: var(--as-surface-raised);
+    color: var(--as-text);
+  }
+}
+.ui-mono,
+.ui-input.ui-mono {
+  font-family: var(--as-font-mono);
+}
+
+// ---------------------------------------------------------------- Menus
+.ui-menu {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  max-width: 320px;
+  padding: var(--as-space-1);
+  border-radius: var(--as-radius);
+  background: var(--as-surface-raised);
+  box-shadow: var(--as-shadow);
+  font-family: var(--as-font);
+  font-size: var(--as-font-size);
+  outline: none;
+}
+.ui-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--as-space-2);
+  width: 100%;
+  min-height: 28px;
+  padding: 0 var(--as-space-2);
+  border: 0;
+  border-radius: var(--as-radius-sm);
+  background: transparent;
+  color: var(--as-text);
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+
+  .app-icon {
+    color: var(--as-text-muted);
+  }
+  &:hover,
+  &:focus,
+  &[aria-expanded='true'] {
+    outline: none;
+    background: var(--as-surface-hover);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--as-accent);
+    outline-offset: -2px;
+  }
+  &[aria-disabled='true'] {
+    opacity: 0.45;
+    cursor: default;
+    &:hover {
+      background: transparent;
+    }
+  }
+  &--danger {
+    color: var(--as-danger);
+    .app-icon {
+      color: inherit;
+    }
+  }
+}
+.ui-menu-item__label {
+  flex: 1;
+}
+.ui-menu-item__submenu-icon {
+  margin-left: auto;
+}
+.ui-menu-divider {
+  height: 1px;
+  margin: var(--as-space-1) 0;
+  border: 0;
+  background: var(--as-border);
+}
+
+// ---------------------------------------------------------------- Dialogs
+.ui-dialog-backdrop {
+  background: var(--as-backdrop);
+}
+.ui-dialog-panel {
+  .cdk-dialog-container {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-height: calc(100vh - 64px);
+    border-radius: 8px;
+    background: var(--as-surface);
+    color: var(--as-text);
+    box-shadow: var(--as-shadow);
+    font-family: var(--as-font);
+    font-size: var(--as-font-size-body);
+    outline: none;
+    overflow: hidden;
+  }
+
+  // The dialog component's host sits between the container and
+  // header/content/actions; pass the height constraint through it.
+  .cdk-dialog-container > * {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}
+
+// ---------------------------------------------------------------- Tooltip
+.ui-tooltip {
+  max-width: 320px;
+  padding: var(--as-space-1) var(--as-space-2);
+  border-radius: var(--as-radius-sm);
+  background: var(--as-text);
+  color: var(--as-bg);
+  font-family: var(--as-font);
+  font-size: var(--as-font-size-sm);
+  line-height: 1.4;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+
+// ---------------------------------------------------------------- Card actions slot
+.ui-card-actions {
+  display: flex;
+  gap: var(--as-space-1);
+  margin-left: auto;
+}
+
+// ---------------------------------------------------------------- Overlay listbox (tag input)
+.ui-listbox {
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 240px;
+  margin: 0;
+  padding: var(--as-space-1);
+  overflow-y: auto;
+  list-style: none;
+  border-radius: var(--as-radius);
+  background: var(--as-surface-raised);
+  box-shadow: var(--as-shadow);
+  font-family: var(--as-font);
+  font-size: var(--as-font-size);
+}
+.ui-listbox__option {
+  padding: 6px var(--as-space-2);
+  border-radius: var(--as-radius-sm);
+  color: var(--as-text);
+  cursor: pointer;
+  &:hover {
+    background: var(--as-surface-hover);
+  }
+  &--active {
+    background: var(--as-accent-subtle);
+  }
+}

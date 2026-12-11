@@ -1,0 +1,58 @@
+{
+  "name": "autosorter",
+  "version": "0.0.0",
+  "scripts": {
+    "start": "tauri dev",
+    "build": "npm run ts:build && npm run rust:build",
+    "lint": "npm run ts:lint && npm run rust:lint && npm run rust:fmt",
+    "test:ci": "npm run ts:test && npm run rust:test",
+    "ts:start": "ng serve",
+    "ts:build": "ng build",
+    "ts:lint": "ng lint",
+    "ts:test": "ng test --watch=false",
+    "rust:build": "cargo build --locked --manifest-path src-tauri/Cargo.toml",
+    "rust:test": "cargo test --locked --manifest-path src-tauri/Cargo.toml",
+    "rust:lint": "cargo clippy --locked --all-targets --manifest-path src-tauri/Cargo.toml -- -D warnings",
+    "rust:fmt": "cargo fmt --check --manifest-path src-tauri/Cargo.toml",
+    "rust:clean": "cargo clean --manifest-path src-tauri/Cargo.toml",
+    "tauri": "tauri",
+    "publish": "tauri build"
+  },
+  "private": true,
+  "packageManager": "npm@12.0.2",
+  "dependencies": {
+    "@angular/cdk": "22.3.3",
+    "@angular/common": "22.3.3",
+    "@angular/compiler": "22.3.3",
+    "@angular/core": "22.3.3",
+    "@angular/forms": "22.3.3",
+    "@angular/platform-browser": "22.3.3",
+    "@angular/router": "22.3.3",
+    "@fontsource-variable/inter": "5.3.1",
+    "@tauri-apps/api": "2.13.0",
+    "@tauri-apps/plugin-dialog": "2.9.0",
+    "@tauri-apps/plugin-opener": "2.7.3",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "22.3.1",
+    "@angular/cli": "22.3.1",
+    "@angular/compiler-cli": "22.3.3",
+    "@eslint/js": "^10.0.1",
+    "@tauri-apps/cli": "2.13.0",
+    "angular-eslint": "22.8.0",
+    "eslint": "^10.14.0",
+    "jsdom": "^31.0.0",
+    "prettier": "^3.8.1",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.0.0"
+  },
+  "allowScripts": {
+    "@parcel/watcher@2.6.0": true,
+    "esbuild@0.28.2": true,
+    "lmdb@3.5.9": true,
+    "msgpackr-extract@3.0.7": true
+  }
+}

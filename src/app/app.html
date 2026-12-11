@@ -1,0 +1,28 @@
+<header class="app-header" data-tauri-drag-region>
+  <a class="brand" routerLink="/" aria-label="AutoSorter queue">
+    <app-icon name="move" [size]="18" />
+    <span>{{ title }}</span>
+  </a>
+  <span class="spacer" data-tauri-drag-region></span>
+  <a uiIconButton size="sm" routerLink="/settings" aria-label="Settings" uiTooltip="Settings" [attr.aria-current]="isSettings() ? 'page' : null">
+    <app-icon name="settings" [size]="18" />
+  </a>
+  <button uiIconButton size="sm" type="button" aria-label="About AutoSorter" uiTooltip="About" (click)="openAbout()">
+    <app-icon name="info" [size]="18" />
+  </button>
+  <div class="window-controls">
+    <button class="window-button" type="button" aria-label="Minimize" (click)="minimize()">
+      <app-icon name="windowMinimize" [size]="14" />
+    </button>
+    <button class="window-button" type="button" [attr.aria-label]="maximized() ? 'Restore' : 'Maximize'" (click)="toggleMaximize()">
+      <app-icon [name]="maximized() ? 'windowRestore' : 'windowMaximize'" [size]="14" />
+    </button>
+    <button class="window-button close" type="button" aria-label="Close" (click)="close()">
+      <app-icon name="close" [size]="16" />
+    </button>
+  </div>
+</header>
+
+<main class="content">
+  <router-outlet />
+</main>

@@ -1,0 +1,60 @@
+.banner {
+  margin: var(--as-space-3) var(--as-space-4) 0;
+  padding: var(--as-space-3) var(--as-space-4);
+  border: 1px solid var(--as-border);
+  border-left: 3px solid var(--as-accent);
+  border-radius: var(--as-radius);
+  background: var(--as-surface);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--as-space-3);
+}
+
+.lead {
+  margin-top: 1px;
+  color: var(--as-accent);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+h2 {
+  margin: 0;
+  font-size: var(--as-font-size);
+  font-weight: 600;
+}
+
+p {
+  margin: 2px 0 0;
+  font-size: var(--as-font-size-sm);
+  color: var(--as-text-secondary);
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--as-space-3);
+  margin-top: var(--as-space-3);
+  padding-left: calc(18px + var(--as-space-3));
+}
+
+.fields ui-field {
+  flex: 1 1 180px;
+}
+
+.fields ui-checkbox {
+  height: var(--as-control-height);
+}
+
+.error {
+  padding-left: calc(18px + var(--as-space-3));
+  margin-top: var(--as-space-2);
+  color: var(--as-danger);
+  font-weight: 500;
+}

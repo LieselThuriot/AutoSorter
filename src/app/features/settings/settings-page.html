@@ -1,0 +1,273 @@
+<form class="page" (submit)="save($event)" novalidate aria-labelledby="settings-title">
+  <nav class="sidebar" aria-labelledby="settings-title">
+    <h1 id="settings-title" class="sidebar-title">Settings</h1>
+    <div class="nav" role="tablist" aria-orientation="vertical" aria-label="Settings sections">
+      @for (s of sections; track s.id; let i = $index) {
+        <button
+          type="button"
+          role="tab"
+          class="nav-item"
+          [id]="'settings-tab-' + s.id"
+          [class.active]="i === selectedTab()"
+          [attr.aria-selected]="i === selectedTab()"
+          [attr.aria-controls]="'settings-panel'"
+          [attr.tabindex]="i === selectedTab() ? 0 : -1"
+          (click)="selectSection(i)"
+          (keydown)="onNavKeydown($event)"
+        >
+          {{ s.label }}
+        </button>
+      }
+    </div>
+  </nav>
+
+  <div class="content">
+    <section
+      class="panel"
+      id="settings-panel"
+      role="tabpanel"
+      tabindex="0"
+      [attr.aria-labelledby]="'settings-tab-' + section().id"
+      [attr.aria-describedby]="'settings-desc'"
+    >
+      <header class="section-header">
+        <h2 class="section-title">{{ section().label }}</h2>
+        <p class="muted" id="settings-desc">{{ section().description }}</p>
+      </header>
+
+      @switch (section().id) {
+        @case ('library') {
+          @for (p of pathFields; track p.key) {
+            <ui-field [label]="p.label" [error]="f[p.key]().errors()[0]?.message ?? null">
+              <div class="inline-row">
+                <input uiInput class="ui-mono grow" [formField]="f[p.key]" autocomplete="off" spellcheck="false" />
+                <button uiButton="secondary" type="button" (click)="browse(p.key)" [attr.aria-label]="'Browse for ' + p.label">
+                  <app-icon name="folderOpen" [size]="16" />
+                  Browse
+                </button>
+              </div>
+            </ui-field>
+          }
+        }
+
+        @case ('behaviour') {
+          <div class="setting">
+            <ui-switch [formField]="f.copyFiles" describedBy="desc-copy">Copy files instead of moving them</ui-switch>
+            <p class="muted desc" id="desc-copy">Originals stay where they are.</p>
+          </div>
+          <div class="setting">
+            <ui-switch [formField]="f.searchSimilarFolders" describedBy="desc-similar">Look for existing folders with a similar name</ui-switch>
+            <p class="muted desc" id="desc-similar">Reuse a show's folder even when its name differs slightly.</p>
+          </div>
+          <ui-field class="narrow" label="Hashing threads" hint="1–16 files hashed in parallel" [error]="f.threads().errors()[0]?.message ?? null">
+            <input uiInput type="number" [formField]="f.threads" />
+          </ui-field>
+        }
+
+        @case ('subtitles') {
+          <ui-field
+            label="Preferred subtitle languages"
+            hint="When set, only subtitles in these languages are kept."
+            [error]="f.preferredSubtitleLanguages().errors()[0]?.message ?? null"
+          >
+            <ui-tag-input [formField]="f.preferredSubtitleLanguages" [options]="languageOptions" placeholder="Add language…" />
+          </ui-field>
+          <ui-field class="medium" label="When several subtitles share a language">
+            <ui-select [formField]="f.subtitleDuplicateSelection" [options]="duplicateOptions" />
+          </ui-field>
+        }
+
+        @case ('anime') {
+          <div class="setting">
+            <ui-switch [formField]="f.anidbEnabled" describedBy="desc-anidb">Look up anime on AniDB</ui-switch>
+            <p class="muted desc" id="desc-anidb">Identify anime files by hash. Requires an AniDB account.</p>
+          </div>
+          <div class="setting">
+            <ui-switch [formField]="f.anidbAutoAddToMylist" describedBy="desc-mylist-move">Automatically add moved anime to MyList</ui-switch>
+            <p class="muted desc" id="desc-mylist-move">Adds each file to your AniDB MyList after it is sorted.</p>
+          </div>
+          <div class="setting">
+            <ui-switch [formField]="f.anidbAutoAddAfterLookup" describedBy="desc-mylist-lookup">Add anime to MyList after lookup</ui-switch>
+            <p class="muted desc" id="desc-mylist-lookup">Adds files as soon as they are identified, without moving them.</p>
+          </div>
+          <div class="setting">
+            <ui-switch [formField]="f.anidbSetAsWatched" describedBy="desc-watched">Mark as watched when adding to MyList</ui-switch>
+            <p class="muted desc" id="desc-watched">Also sets the watched date on AniDB.</p>
+          </div>
+          <ui-field class="medium" label="MyList storage state">
+            <ui-select [formField]="f.anidbMylistState" [options]="mylistStates" />
+          </ui-field>
+
+          <ui-card heading="Offline anime database">
+            <ui-badge uiCardActions class="offline-status" [tone]="offlineView().tone" aria-live="polite">{{ offlineView().label }}</ui-badge>
+            <div class="card-body">
+              <p class="muted status">
+                @if (offlineDb(); as db) {
+                  @if (db.state === 'error') {
+                    <span class="error-text">{{ db.message || 'Unknown error' }}</span>
+                  } @else if (db.entries) {
+                    <span [uiTooltip]="db.path">{{ db.entries }} entries</span>
+                  } @else {
+                    No entries loaded
+                  }
+                } @else {
+                  Status unknown
+                }
+              </p>
+              <ui-switch [formField]="f.offlineDbAutoUpdate">Update automatically</ui-switch>
+              <div>
+                <button uiButton="secondary" size="sm" type="button" (click)="updateOfflineDb()" [disabled]="offlineBusy() || offlineView().busy">
+                  <app-icon name="refresh" [size]="16" />
+                  Update now
+                </button>
+              </div>
+            </div>
+          </ui-card>
+
+          <details class="advanced">
+            <summary>Advanced AniDB connection</summary>
+            <div class="grid">
+              <ui-field label="Client name" [error]="f.anidbClientName().errors()[0]?.message ?? null">
+                <input uiInput [formField]="f.anidbClientName" autocomplete="off" />
+              </ui-field>
+              <ui-field label="Client version" [error]="f.anidbClientVersion().errors()[0]?.message ?? null">
+                <input uiInput type="number" [formField]="f.anidbClientVersion" />
+              </ui-field>
+              <ui-field label="Server" [error]="f.anidbServer().errors()[0]?.message ?? null">
+                <input uiInput [formField]="f.anidbServer" autocomplete="off" />
+              </ui-field>
+              <ui-field label="Port" [error]="f.anidbPort().errors()[0]?.message ?? null">
+                <input uiInput type="number" [formField]="f.anidbPort" />
+              </ui-field>
+              <ui-field label="Local port" [error]="f.anidbLocalPort().errors()[0]?.message ?? null">
+                <input uiInput type="number" [formField]="f.anidbLocalPort" />
+              </ui-field>
+            </div>
+          </details>
+        }
+
+        @case ('accounts') {
+          @if (credentials()?.keyringAvailable === false) {
+            <p class="notice" role="status">
+              <app-icon name="warning" [size]="16" />
+              Credentials can't be saved on this system; you'll need to log in each session.
+            </p>
+          }
+
+          <ui-card heading="AniDB" class="account-anidb">
+            <ui-badge uiCardActions class="account-status" [tone]="anidbBadge().tone">{{ anidbBadge().label }}</ui-badge>
+            <div class="card-body">
+              <p class="muted status" aria-live="polite">
+                @switch (anidb()?.state) {
+                  @case ('loggedIn') {
+                    Logged in as {{ anidb()?.username }}
+                  }
+                  @case ('loggingIn') {
+                    Logging in…
+                  }
+                  @case ('ready') {
+                    Signs in automatically when needed
+                  }
+                  @case ('loginRequired') {
+                    Login required{{ anidb()?.message ? ': ' + anidb()?.message : '' }}
+                  }
+                  @case ('disabled') {
+                    AniDB lookups are disabled
+                  }
+                  @default {
+                    Not logged in
+                  }
+                }
+              </p>
+              @if (anidbSignedIn() && !anidbEditing()) {
+                <div class="account-summary">
+                  <span class="account-user">{{ anidb()?.username }}</span>
+                  <div class="actions">
+                    <button uiButton="ghost" size="sm" type="button" (click)="changeAniDbAccount()">Change account</button>
+                    <button uiButton="secondary" size="sm" type="button" (click)="anidbLogout()">Log out</button>
+                  </div>
+                </div>
+              } @else {
+                <div class="grid two">
+                  <ui-field label="Username" [error]="f.anidbUsername().errors()[0]?.message ?? null">
+                    <input #anidbUsernameInput uiInput [formField]="f.anidbUsername" autocomplete="username" />
+                  </ui-field>
+                  <ui-field label="Password" [hint]="anidb()?.passwordAvailable ? 'A saved password is available' : null">
+                    <input
+                      uiInput
+                      type="password"
+                      autocomplete="current-password"
+                      [value]="anidbPassword()"
+                      (input)="anidbPassword.set($any($event.target).value)"
+                    />
+                  </ui-field>
+                </div>
+                <ui-switch [formField]="accountForm.remember">Remember password</ui-switch>
+                @if (anidbError(); as err) {
+                  <p class="error-text" role="alert">{{ err }}</p>
+                }
+                <div class="actions">
+                  <button uiButton="primary" size="sm" type="button" (click)="anidbLogin()" [disabled]="anidbBusy()">
+                    {{ anidbBusy() ? 'Logging in…' : 'Log in' }}
+                  </button>
+                  <button
+                    uiButton="secondary"
+                    size="sm"
+                    type="button"
+                    (click)="anidbLogout()"
+                    [disabled]="!anidbSignedIn() && !anidb()?.passwordAvailable && !credentials()?.anidbSaved"
+                  >
+                    Log out
+                  </button>
+                  @if (anidbEditing()) {
+                    <button uiButton="ghost" size="sm" type="button" (click)="cancelAniDbAccountChange()">Cancel</button>
+                  }
+                </div>
+              }
+            </div>
+          </ui-card>
+
+          <ui-card heading="MyAnimeList" class="account-mal">
+            <ui-badge uiCardActions class="account-status" [tone]="malBadge().tone">{{ malBadge().label }}</ui-badge>
+            <div class="card-body">
+              <ui-switch [formField]="f.malEnabled">Update MyAnimeList</ui-switch>
+              <p class="muted status" aria-live="polite">
+                @if (mal()?.loggingIn) {
+                  Waiting for the browser…
+                } @else if (mal()?.connected) {
+                  Your list is updated after sorting.
+                } @else {
+                  Connect to keep your list up to date.
+                }
+              </p>
+              <div class="actions">
+                @if (mal()?.loggingIn) {
+                  <button uiButton="secondary" size="sm" type="button" (click)="malCancel()">Cancel</button>
+                } @else if (mal()?.connected) {
+                  <button uiButton="secondary" size="sm" type="button" (click)="malDisconnect()">Disconnect</button>
+                } @else {
+                  <button uiButton="primary" size="sm" type="button" (click)="malConnect()">Connect</button>
+                }
+              </div>
+            </div>
+          </ui-card>
+        }
+
+        @case ('appearance') {
+          <ui-field class="medium" label="Theme">
+            <ui-select [formField]="f.theme" [options]="themeOptions" />
+          </ui-field>
+        }
+      }
+    </section>
+
+    @if (dirty()) {
+      <footer class="save-bar" role="region" aria-label="Unsaved changes">
+        <span class="muted">Unsaved changes</span>
+        <span class="spacer"></span>
+        <button uiButton="ghost" type="button" (click)="cancel()" [disabled]="saving()">Cancel</button>
+        <button uiButton="primary" type="submit" [disabled]="saving() || !loaded()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+      </footer>
+    }
+  </div>
+</form>

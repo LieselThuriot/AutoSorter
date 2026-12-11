@@ -1,0 +1,178 @@
+<div
+  class="tree"
+  role="tree"
+  aria-label="Queue"
+  aria-multiselectable="true"
+>
+  @for (row of rows(); track row.node.id) {
+    <div
+      class="row"
+      role="treeitem"
+      [id]="row.domId"
+      [attr.aria-level]="row.level"
+      [attr.aria-setsize]="row.setSize"
+      [attr.aria-posinset]="row.posInSet"
+      [attr.aria-expanded]="row.expandable ? row.expanded : null"
+      [attr.aria-selected]="selectedSet().has(row.node.id)"
+      [attr.aria-describedby]="row.domId + '-desc'"
+      [tabindex]="focusId() === row.node.id ? 0 : -1"
+      [class.selected]="selectedSet().has(row.node.id)"
+      [class.group]="row.group"
+      [class.has-poster]="!!row.poster"
+      [class.dropped]="row.node.subtitle?.dropped"
+      [style.--level]="row.level - 1"
+      (click)="onRowClick($event, row)"
+      (dblclick)="onRowDblClick(row)"
+      (contextmenu)="onContextMenu($event, row)"
+      (keydown)="onKeydown($event)"
+    >
+      <span class="toggle" aria-hidden="true" (click)="onToggleClick($event, row)">
+        @if (row.expandable) {
+          <app-icon [name]="row.expanded ? 'expandMore' : 'chevronRight'" [size]="16" />
+        }
+      </span>
+
+      @if (row.poster) {
+        <!-- Remote thumbnail from the offline DB; NgOptimizedImage needs a configured loader/known host, so a plain sized img is used. -->
+        <img class="poster" [src]="row.poster" width="32" height="44" alt="" loading="lazy" referrerpolicy="no-referrer" />
+      } @else {
+        <app-icon class="kind-icon" [name]="row.icon" [size]="16" />
+      }
+
+      <span class="main">
+        <span class="title-line">
+          <span class="label" [title]="row.node.label">{{ row.node.label }}</span>
+          @if (row.count) {
+            <span class="count">{{ row.count }}</span>
+          }
+        </span>
+        @if (row.secondary) {
+          <span class="secondary">{{ row.secondary }}</span>
+        }
+        @if (row.node.destination) {
+          <span class="dest" [title]="row.node.destination">
+            <span aria-hidden="true">→ </span>{{ row.node.destination }}
+          </span>
+        }
+      </span>
+
+      <span class="meta">
+        <ui-badge class="kind">{{ row.kindLabel }}</ui-badge>
+
+        @for (issue of row.issues; track $index) {
+          <ui-badge tone="warn" class="issue" [uiTooltip]="issue">
+            <app-icon name="warning" [size]="12" />
+            <span class="issue-text">{{ issue }}</span>
+          </ui-badge>
+        }
+
+        @if (row.statusLabel) {
+          <ui-badge class="status" [tone]="row.statusTone" [uiTooltip]="row.statusDetail" [uiTooltipDisabled]="!row.statusDetail">
+            {{ row.progressLabel ?? row.statusLabel }}
+            @if (row.progress !== null) {
+              {{ row.progress }}%
+            }
+          </ui-badge>
+          @if (row.progress !== null) {
+            <ui-progress
+              class="progress"
+              [value]="row.progress"
+              [aria-label]="(row.progressLabel ?? 'Progress') + ' ' + row.node.label"
+            />
+          }
+          @if (row.node.status?.state === 'needsAniDbData' || row.node.status?.state === 'failed') {
+            <button
+              uiButton="ghost"
+              size="sm"
+              class="retry"
+              type="button"
+              tabindex="-1"
+              aria-hidden="true"
+              (click)="retryRow($event, row)"
+            >
+              Retry
+            </button>
+          }
+        }
+      </span>
+
+      <button
+        uiIconButton
+        size="sm"
+        class="more"
+        type="button"
+        tabindex="-1"
+        aria-hidden="true"
+        aria-label="More actions"
+        (click)="onMoreClick($event, row)"
+      >
+        <app-icon name="moreVert" [size]="16" />
+      </button>
+
+      <span class="visually-hidden" [id]="row.domId + '-desc'">
+        {{ row.kindLabel }}.
+        @if (row.statusLabel) {
+          {{ row.statusLabel }}. {{ row.statusDetail }}
+        }
+        @if (row.node.destination) {
+          Destination {{ row.node.destination }}.
+        }
+        {{ row.issues.join('. ') }}
+      </span>
+    </div>
+  }
+</div>
+
+<div class="menu-anchor" [cdkContextMenuTriggerFor]="nodeMenu" aria-hidden="true"></div>
+
+<ng-template #nodeMenu>
+  <div uiMenu aria-label="Item actions">
+    <button uiMenuItem [cdkMenuTriggerFor]="typeMenu" [disabled]="!hasMedia()">
+      <app-icon name="label" [size]="16" />
+      <span>Change type</span>
+    </button>
+    <button uiMenuItem (triggered)="rename()" [disabled]="!single()?.canRename">
+      <app-icon name="edit" [size]="16" />
+      <span>Rename…</span>
+    </button>
+    <button uiMenuItem (triggered)="addSubtitles()" [disabled]="!singleMedia()">
+      <app-icon name="subtitles" [size]="16" />
+      <span>Add subtitles…</span>
+    </button>
+    <button uiMenuItem (triggered)="retry()" [disabled]="retryIds().length === 0">
+      <app-icon name="refresh" [size]="16" />
+      <span>Retry lookup</span>
+    </button>
+    <div uiMenuDivider></div>
+    <button uiMenuItem (triggered)="mylist(false)" [disabled]="mylistIds().length === 0">
+      <app-icon name="playlistAdd" [size]="16" />
+      <span>Add to MyList</span>
+    </button>
+    <button uiMenuItem (triggered)="mylist(true)" [disabled]="mylistIds().length === 0">
+      <app-icon name="visibility" [size]="16" />
+      <span>Set as watched</span>
+    </button>
+    <div uiMenuDivider></div>
+    <button uiMenuItem (triggered)="openFile()" [disabled]="!singleFile()">
+      <app-icon name="openInNew" [size]="16" />
+      <span>Open file</span>
+    </button>
+    <button uiMenuItem (triggered)="reveal()" [disabled]="!singleFile()">
+      <app-icon name="folderOpen" [size]="16" />
+      <span>Show in folder</span>
+    </button>
+    <div uiMenuDivider></div>
+    <button uiMenuItem tone="danger" (triggered)="removeSelected()">
+      <app-icon name="delete" [size]="16" />
+      <span>Remove</span>
+    </button>
+  </div>
+</ng-template>
+
+<ng-template #typeMenu>
+  <div uiMenu aria-label="Change type">
+    @for (t of targets; track t) {
+      <button uiMenuItem (triggered)="changeType(t)">{{ targetLabels[t] }}</button>
+    }
+  </div>
+</ng-template>

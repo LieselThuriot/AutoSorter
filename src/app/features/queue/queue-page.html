@@ -1,0 +1,98 @@
+<app-login-banner />
+
+<div class="toolbar">
+  <button uiButton="secondary" size="sm" type="button" (click)="actions.addFiles()">
+    <app-icon name="addFile" [size]="16" />
+    Add files
+  </button>
+  <button uiButton="secondary" size="sm" type="button" (click)="actions.addFolders()">
+    <app-icon name="addFolder" [size]="16" />
+    Add folder
+  </button>
+  @if (counts(); as c) {
+    @if (c.total > 0) {
+      <ul class="counts" aria-label="Queue summary">
+        <li class="muted">{{ c.total }} total</li>
+        @if (c.processing) {
+          <li class="muted">{{ c.processing }} processing</li>
+        }
+        @if (activity(); as a) {
+          <li class="activity">
+            <span class="muted">{{ a.label }} {{ a.percent }}%</span>
+            <ui-progress [value]="a.percent" [aria-label]="a.label + ' progress'" />
+          </li>
+        }
+        <li><ui-badge tone="accent">{{ c.ready }} ready</ui-badge></li>
+        @if (c.needsAniDbData) {
+          <li><ui-badge tone="warn">{{ c.needsAniDbData }} need AniDB data</ui-badge></li>
+        }
+        @if (c.needsAttention) {
+          <li><ui-badge tone="warn">{{ c.needsAttention }} need attention</ui-badge></li>
+        }
+        @if (c.failed) {
+          <li><ui-badge tone="danger">{{ c.failed }} failed</ui-badge></li>
+        }
+        @if (c.done) {
+          <li><ui-badge tone="success">{{ c.done }} done</ui-badge></li>
+        }
+      </ul>
+    }
+  }
+  @if (tree(); as t) {
+    <div class="tree-actions">
+      <span class="selection-count" aria-live="polite">
+        @if (selectedNodes().length) {
+          {{ selectedNodes().length }} selected
+        }
+      </span>
+      @if (selectedNodes().length) {
+        <button uiIconButton size="sm" type="button" aria-label="Clear selection" (click)="clearSelection()">
+          <app-icon name="close" [size]="16" />
+        </button>
+      }
+      <button uiButton="ghost" size="sm" type="button" (click)="t.expandAll()">Expand all</button>
+      <button uiButton="ghost" size="sm" type="button" (click)="t.collapseAll()">Collapse all</button>
+      <button
+        uiButton="ghost"
+        size="sm"
+        type="button"
+        [disabled]="selectedNodes().length === 0"
+        (click)="t.openMenuForFocus()"
+        aria-haspopup="menu"
+      >
+        <app-icon name="moreVert" [size]="16" />
+        Actions
+      </button>
+    </div>
+  }
+</div>
+
+@if (roots().length === 0) {
+  <div class="empty">
+    <app-icon name="upload" [size]="40" />
+    <h2>Drop files or folders here</h2>
+    <p>Movies, TV shows and anime are recognised automatically. You can also use the buttons above.</p>
+  </div>
+} @else {
+  <app-queue-tree class="tree" [roots]="roots()" [progress]="events.progress()" [mylistRun]="actions.mylistRun()" [(selection)]="selection" />
+}
+
+@if (counts(); as c) {
+  <app-action-bar
+    [roots]="roots()"
+    [selectedNodes]="selectedNodes()"
+    [counts]="c"
+    [copyFiles]="copyFiles()"
+    [applying]="snapshot()?.applying ?? false"
+    [applyProgress]="events.applyProgress()"
+  />
+}
+
+@if (dragging()) {
+  <div class="drop-overlay" aria-hidden="true">
+    <div class="drop-target">
+      <app-icon name="upload" [size]="48" />
+      <p>Drop to add to the queue</p>
+    </div>
+  </div>
+}

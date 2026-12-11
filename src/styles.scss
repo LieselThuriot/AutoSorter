@@ -1,0 +1,169 @@
+@use '@angular/cdk' as cdk;
+@use './app/shared/ui/ui';
+
+// CDK structural styles for overlays (menus, dialogs, tooltips, toasts) and a11y helpers.
+@include cdk.overlay();
+@include cdk.a11y-visually-hidden();
+
+// Design tokens (`--as-*`) used by the components in `src/app/shared/ui`.
+@mixin dark-tokens {
+  --as-bg: #0f1012;
+  --as-surface: #16171a;
+  --as-surface-raised: #1c1d21;
+  --as-surface-hover: #24262b;
+  --as-surface-active: #2c2e34;
+  --as-border: #2a2c31;
+  --as-border-strong: #3a3d44;
+  --as-text: #e8e9eb;
+  --as-text-secondary: #b4b7be;
+  --as-text-muted: #80848d;
+  --as-accent: #4c8dff;
+  --as-accent-hover: #6a9fff;
+  --as-accent-text: #ffffff;
+  --as-accent-subtle: rgb(76 141 255 / 16%);
+  --as-success: #3fb950;
+  --as-success-subtle: rgb(63 185 80 / 16%);
+  --as-warn: #d29922;
+  --as-warn-subtle: rgb(210 153 34 / 16%);
+  --as-danger: #f85149;
+  --as-danger-hover: #ff6a62;
+  --as-danger-subtle: rgb(248 81 73 / 16%);
+  --as-neutral-subtle: rgb(255 255 255 / 8%);
+  --as-backdrop: rgb(0 0 0 / 55%);
+  --as-shadow: 0 8px 24px rgb(0 0 0 / 45%), 0 0 0 1px var(--as-border);
+  --as-scrollbar: rgb(255 255 255 / 14%);
+  --as-scrollbar-hover: rgb(255 255 255 / 24%);
+}
+
+@mixin light-tokens {
+  --as-bg: #f6f7f9;
+  --as-surface: #ffffff;
+  --as-surface-raised: #ffffff;
+  --as-surface-hover: #eef0f3;
+  --as-surface-active: #e4e7eb;
+  --as-border: #dfe2e7;
+  --as-border-strong: #c5cad2;
+  --as-text: #16181d;
+  --as-text-secondary: #4a4f59;
+  --as-text-muted: #737985;
+  --as-accent: #2563eb;
+  --as-accent-hover: #1d4fd7;
+  --as-accent-text: #ffffff;
+  --as-accent-subtle: rgb(37 99 235 / 10%);
+  --as-success: #1a7f37;
+  --as-success-subtle: rgb(26 127 55 / 10%);
+  --as-warn: #9a6700;
+  --as-warn-subtle: rgb(154 103 0 / 12%);
+  --as-danger: #cf222e;
+  --as-danger-hover: #b31d28;
+  --as-danger-subtle: rgb(207 34 46 / 10%);
+  --as-neutral-subtle: rgb(0 0 0 / 6%);
+  --as-backdrop: rgb(15 16 18 / 35%);
+  --as-shadow: 0 8px 24px rgb(15 16 18 / 14%), 0 0 0 1px var(--as-border);
+  --as-scrollbar: rgb(0 0 0 / 18%);
+  --as-scrollbar-hover: rgb(0 0 0 / 30%);
+}
+
+:root {
+  --as-font: 'Inter Variable', Inter, 'Segoe UI Variable', system-ui, sans-serif;
+  --as-font-mono: 'Cascadia Mono', Consolas, 'SF Mono', Menlo, monospace;
+  --as-font-size-xs: 11px;
+  --as-font-size-sm: 12px;
+  --as-font-size: 13px;
+  --as-font-size-body: 14px;
+  --as-font-size-lg: 16px;
+  --as-font-size-xl: 20px;
+  --as-radius: 6px;
+  --as-radius-sm: 4px;
+  --as-space-1: 4px;
+  --as-space-2: 8px;
+  --as-space-3: 12px;
+  --as-space-4: 16px;
+  --as-space-5: 24px;
+  --as-space-6: 32px;
+  --as-control-height: 32px;
+  --as-control-height-sm: 28px;
+  --as-transition: 120ms ease;
+
+  @include dark-tokens;
+
+  @media (prefers-color-scheme: light) {
+    @include light-tokens;
+  }
+
+  &.theme-dark {
+    @include dark-tokens;
+  }
+  &.theme-light {
+    @include light-tokens;
+  }
+}
+
+html {
+  color-scheme: light dark;
+  // Explicit theme choice from settings (System keeps `light dark`).
+  &.theme-light {
+    color-scheme: light;
+  }
+  &.theme-dark {
+    color-scheme: dark;
+  }
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: var(--as-bg);
+  color: var(--as-text);
+  font-family: var(--as-font);
+  font-size: var(--as-font-size-body);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  overflow: hidden;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+code,
+kbd,
+samp,
+.as-mono {
+  font-family: var(--as-font-mono);
+}
+
+// Keyboard focus must always be visible.
+:focus-visible {
+  outline: 2px solid var(--as-accent);
+  outline-offset: 2px;
+}
+
+// Thin, subtle scrollbars.
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--as-scrollbar) transparent;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--as-scrollbar);
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background-clip: padding-box;
+  &:hover {
+    background-color: var(--as-scrollbar-hover);
+  }
+}

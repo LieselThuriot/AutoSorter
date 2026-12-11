@@ -1,0 +1,129 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  position: relative;
+  background: var(--as-bg);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--as-space-2);
+  padding: var(--as-space-3) var(--as-space-4) var(--as-space-2);
+}
+
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--as-space-2);
+  list-style: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  font-size: var(--as-font-size-sm);
+
+  .muted {
+    color: var(--as-text-muted);
+  }
+
+  .activity {
+    display: flex;
+    align-items: center;
+    gap: var(--as-space-2);
+    white-space: nowrap;
+
+    ui-progress {
+      width: 80px;
+    }
+  }
+}
+
+.tree-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: var(--as-space-2);
+  border-left: 1px solid var(--as-border);
+}
+
+.counts + .tree-actions {
+  margin-left: var(--as-space-1);
+}
+
+.toolbar > .tree-actions:nth-child(3) {
+  margin-left: auto;
+  border-left: 0;
+}
+
+.selection-count {
+  padding: 0 var(--as-space-2);
+  font-size: var(--as-font-size-sm);
+  color: var(--as-text-muted);
+  white-space: nowrap;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.tree {
+  flex: 1;
+}
+
+.empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--as-space-1);
+  margin: var(--as-space-2) var(--as-space-4) var(--as-space-4);
+  border: 1px dashed var(--as-border-strong);
+  border-radius: var(--as-radius);
+  color: var(--as-text-muted);
+
+  h2 {
+    margin: var(--as-space-2) 0 0;
+    font-size: var(--as-font-size-lg);
+    font-weight: 600;
+    color: var(--as-text);
+  }
+  p {
+    max-width: 440px;
+    margin: 0;
+    font-size: var(--as-font-size);
+  }
+}
+
+.drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--as-backdrop);
+  pointer-events: none;
+}
+
+.drop-target {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--as-space-2);
+  padding: var(--as-space-6) 48px;
+  border: 2px dashed var(--as-accent);
+  border-radius: 12px;
+  background: var(--as-surface);
+  color: var(--as-accent);
+  font-size: var(--as-font-size-lg);
+  font-weight: 600;
+
+  p {
+    margin: 0;
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://example.invalid/schema.json",
+  "license": { "name": "ODbL-1.0" },
+  "repository": "https://github.com/manami-project/anime-offline-database",
+  "lastUpdate": "2026-04-07",
+  "data": [
+    {
+      "sources": [
+        "https://anidb.net/anime/69",
+        "https://anilist.co/anime/21",
+        "https://myanimelist.net/anime/21"
+      ],
+      "title": "One Piece",
+      "type": "TV",
+      "episodes": 1100,
+      "status": "ONGOING",
+      "animeSeason": { "season": "FALL", "year": 1999 },
+      "picture": "https://cdn.example/one-piece.jpg",
+      "thumbnail": "https://cdn.example/one-piece-thumb.jpg",
+      "duration": { "value": 1440, "unit": "SECONDS" },
+      "score": { "arithmeticMean": 8.6 },
+      "synonyms": ["ONE PIECE", "Wan Piisu", "Shared Name"],
+      "relatedAnime": [],
+      "tags": ["pirates"]
+    },
+    {
+      "sources": ["https://anidb.net/anime/1234", "https://myanimelist.net/anime/5678"],
+      "title": "Shared Name",
+      "type": "MOVIE",
+      "episodes": 1,
+      "status": "FINISHED",
+      "animeSeason": { "season": "UNDEFINED" },
+      "synonyms": []
+    },
+    {
+      "title": "Bare Entry"
+    }
+  ]
+}
