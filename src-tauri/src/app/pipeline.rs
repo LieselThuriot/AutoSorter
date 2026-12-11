@@ -9,6 +9,7 @@ use super::state::{
     lock, spawn, AniDbConnState, AniDbIds, AniDbReason, AniDbStatus, AppState, ItemEntry,
     OfflineDbState, OfflineDbStatus, OfflineExtras, ProcessingStatus,
 };
+use super::tree::{display_order, sort_by_display_order};
 use crate::anidb::AniDbError;
 use crate::domain::media::ItemId;
 use crate::hashing::{hash_file, CancelToken, HashError};
@@ -52,6 +53,7 @@ impl AppState {
         if jobs.is_empty() {
             return 0;
         }
+        self.sort_jobs_for_display(&mut jobs);
         self.ensure_offline_db();
         let n = jobs.len();
         for (id, generation) in jobs {
@@ -69,7 +71,7 @@ impl AppState {
     /// Starts processing for freshly added items (already `Queued`).
     pub(crate) fn start_new(&self, ids: &[ItemId]) {
         let Some(this) = self.arc() else { return };
-        let jobs: Vec<(ItemId, u64)> = {
+        let mut jobs: Vec<(ItemId, u64)> = {
             let session = self.session();
             ids.iter()
                 .filter_map(|id| session.items.get(id).map(|e| (*id, e)))
@@ -80,6 +82,7 @@ impl AppState {
         if jobs.is_empty() {
             return;
         }
+        self.sort_jobs_for_display(&mut jobs);
         self.ensure_offline_db();
         for (id, generation) in jobs {
             let this = this.clone();
@@ -89,6 +92,13 @@ impl AppState {
                 this.process(id, generation).await
             });
         }
+    }
+
+    /// Sorts background jobs into the order the UI list shows them.
+    fn sort_jobs_for_display(&self, jobs: &mut [(ItemId, u64)]) {
+        let entries: Vec<_> = self.session().items.values().cloned().collect();
+        let order = display_order(&entries, &[]);
+        sort_by_display_order(jobs, &order);
     }
 
     async fn process(self: Arc<Self>, id: ItemId, generation: u64) {

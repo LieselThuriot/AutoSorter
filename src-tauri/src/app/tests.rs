@@ -1554,6 +1554,89 @@ async fn subtitles_use_no_replace_move() {
     assert!(linked.contains(&dest_dir.join("Show.S01E01.en.srt")));
 }
 
+#[tokio::test]
+async fn apply_runs_jobs_in_tree_order() {
+    let ops = Arc::new(RecordingOps::default());
+    let h = harness_with(Opts {
+        file_ops: ops.clone(),
+        ..Opts::default()
+    });
+    let e3 = h.file("in/Show.S01E03.mkv", b"3");
+    let e1 = h.file("in/Show.S01E01.mkv", b"1");
+    let e2 = h.file("in/Show.S01E02.mkv", b"2");
+    h.add(&[&e3]).await;
+    h.add(&[&e1]).await;
+    h.add(&[&e2]).await;
+    assert!(h.id_of("Show.S01E03.mkv") < h.id_of("Show.S01E01.mkv"));
+    let r = h.state.apply(None).await.unwrap();
+    assert_eq!(r.moved, 3);
+    let dest_dir = h.root().join("lib/TV/Show/Season 01");
+    let expected: Vec<PathBuf> = ["Show.S01E01.mkv", "Show.S01E02.mkv", "Show.S01E03.mkv"]
+        .iter()
+        .map(|n| dest_dir.join(n))
+        .collect();
+    assert_eq!(*ops.0.lock().unwrap(), expected);
+}
+
+/// Blocks the link whose target name contains `name` until the test releases it.
+struct GatedLinkOps {
+    name: &'static str,
+    barrier: std::sync::Barrier,
+}
+
+impl FileOps for GatedLinkOps {
+    fn hard_link(&self, from: &Path, to: &Path) -> io::Result<()> {
+        if to.to_string_lossy().contains(self.name) {
+            self.barrier.wait();
+            self.barrier.wait();
+        }
+        std::fs::hard_link(from, to)
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn apply_commits_each_item_before_the_next_transfer() {
+    let ops = Arc::new(GatedLinkOps {
+        name: "S01E02",
+        barrier: std::sync::Barrier::new(2),
+    });
+    let h = harness_with(Opts {
+        file_ops: ops.clone(),
+        ..Opts::default()
+    });
+    h.file("in/Show.S01E01.mkv", b"1");
+    h.file("in/Show.S01E02.mkv", b"2");
+    h.add(&[&h.root().join("in")]).await;
+    let id1 = h.id_of("Show.S01E01.mkv");
+    let id2 = h.id_of("Show.S01E02.mkv");
+
+    let state = h.state.clone();
+    let apply = tokio::spawn(async move { state.apply(None).await });
+    let gate = ops.clone();
+    tokio::task::spawn_blocking(move || gate.barrier.wait())
+        .await
+        .unwrap();
+
+    {
+        let session = h.state.session();
+        let first = &session.items[&id1];
+        assert_eq!(first.status, ProcessingStatus::Done);
+        assert_eq!(
+            first.item.path,
+            h.root().join("lib/TV/Show/Season 01/Show.S01E01.mkv")
+        );
+        assert_eq!(session.items[&id2].status, ProcessingStatus::Moving);
+    }
+
+    let gate = ops.clone();
+    tokio::task::spawn_blocking(move || gate.barrier.wait())
+        .await
+        .unwrap();
+    let r = apply.await.unwrap().unwrap();
+    assert_eq!(r.moved, 2);
+    assert_eq!(h.status(id2), ProcessingStatus::Done);
+}
+
 #[test]
 fn cross_device_detection() {
     assert!(is_cross_device(&io::Error::from_raw_os_error(

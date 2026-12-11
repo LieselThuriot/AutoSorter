@@ -13,6 +13,7 @@ use super::error::CommandError;
 use super::events::{self, ApplyProgress, ItemProgress, Phase};
 use super::services::FileOps;
 use super::state::{AppState, ProcessingStatus};
+use super::tree::display_order;
 use crate::domain::media::{ItemId, MediaItem};
 use crate::domain::plan::{plan, PlanIssue, PlannedMove};
 
@@ -392,87 +393,16 @@ impl AppState {
         }
         self.tree_changed();
 
+        let order = {
+            let entries: Vec<_> = self.session().items.values().cloned().collect();
+            display_order(&entries, &planned)
+        };
+        jobs.sort_by_key(|j| (order.get(&j.id).copied().unwrap_or(usize::MAX), j.id));
+
         let copy = settings.copy_files;
         let runner = this.clone();
-        let outcomes = tokio::task::spawn_blocking(move || runner.run_jobs(jobs, copy)).await?;
-
-        let mut post = Vec::new();
-        {
-            let mut session = self.session();
-            for (job_id, is_anime, outcome) in outcomes {
-                let Some(entry) = session.items.get_mut(&job_id) else {
-                    continue;
-                };
-                match outcome {
-                    JobResult::Applied {
-                        transfer,
-                        destination,
-                        moved_subs,
-                        sub_errors,
-                    } => {
-                        if transfer == Transfer::Unchanged {
-                            entry.status = ProcessingStatus::Ready;
-                            result.skipped.push(ItemOutcome {
-                                id: job_id,
-                                reason: describe_issue(&PlanIssue::SameAsSource),
-                            });
-                            continue;
-                        }
-                        if transfer == Transfer::Copied {
-                            result.copied += 1;
-                            entry.applied_destination = Some(destination);
-                            entry.applied_subtitles = moved_subs;
-                        } else {
-                            result.moved += 1;
-                            entry.applied_destination = None;
-                            entry.applied_subtitles.clear();
-                            entry.item.path = destination;
-                            for (from, to) in moved_subs {
-                                if let Some(s) =
-                                    entry.item.subtitles.iter_mut().find(|s| s.path == from)
-                                {
-                                    s.path = to;
-                                }
-                            }
-                        }
-                        if sub_errors.is_empty() {
-                            entry.status = ProcessingStatus::Done;
-                        } else {
-                            let issue = sub_errors.join("; ");
-                            entry.errors.extend(sub_errors);
-                            entry.status = ProcessingStatus::NeedsAttention {
-                                issue: issue.clone(),
-                            };
-                            result.warnings.push(ItemOutcome {
-                                id: job_id,
-                                reason: issue,
-                            });
-                        }
-                        if is_anime {
-                            post.push(job_id);
-                        }
-                    }
-                    JobResult::Failed(error) => {
-                        tracing::warn!(id = job_id, %error, "apply failed");
-                        entry.status = ProcessingStatus::Failed {
-                            error: error.clone(),
-                        };
-                        result.failed.push(ItemOutcome {
-                            id: job_id,
-                            reason: error,
-                        });
-                    }
-                    JobResult::Cancelled => {
-                        entry.status = ProcessingStatus::Ready;
-                        result.skipped.push(ItemOutcome {
-                            id: job_id,
-                            reason: "cancelled".into(),
-                        });
-                    }
-                }
-            }
-        }
-        self.tree_changed();
+        let (result, post) =
+            tokio::task::spawn_blocking(move || runner.run_jobs(jobs, copy, result)).await?;
 
         let auto_mylist = settings.anidb_enabled && settings.anidb_auto_add_to_mylist;
         let mal = settings.mal_enabled;
@@ -508,9 +438,14 @@ impl AppState {
         Ok(result)
     }
 
-    fn run_jobs(&self, jobs: Vec<Job>, copy: bool) -> Vec<(ItemId, bool, JobResult)> {
+    fn run_jobs(
+        &self,
+        jobs: Vec<Job>,
+        copy: bool,
+        mut result: ApplyResult,
+    ) -> (ApplyResult, Vec<ItemId>) {
         let total = jobs.len();
-        let mut out = Vec::with_capacity(total);
+        let mut post = Vec::new();
         for (done, job) in jobs.into_iter().enumerate() {
             events::emit(
                 &*self.events,
@@ -521,32 +456,30 @@ impl AppState {
                     current: Some(job.label.clone()),
                 },
             );
-            if self.apply_cancel.load(Ordering::Relaxed) || self.is_shutting_down() {
-                out.push((job.id, job.is_anime, JobResult::Cancelled));
-                continue;
-            }
-            let id = job.id;
-            let mut progress = |d: u64, t: u64| {
-                let progress = if t == 0 {
-                    1.0
-                } else {
-                    (d as f64 / t as f64) as f32
+            let outcome = if self.apply_cancel.load(Ordering::Relaxed) || self.is_shutting_down() {
+                JobResult::Cancelled
+            } else {
+                let id = job.id;
+                let mut progress = |d: u64, t: u64| {
+                    let progress = if t == 0 {
+                        1.0
+                    } else {
+                        (d as f64 / t as f64) as f32
+                    };
+                    events::emit(
+                        &*self.events,
+                        events::ITEM_PROGRESS,
+                        &ItemProgress {
+                            id,
+                            phase: Phase::Copying,
+                            progress,
+                        },
+                    );
                 };
-                events::emit(
-                    &*self.events,
-                    events::ITEM_PROGRESS,
-                    &ItemProgress {
-                        id,
-                        phase: Phase::Copying,
-                        progress,
-                    },
-                );
+                execute_job(&*self.file_ops, &job.planned, copy, &mut progress)
             };
-            out.push((
-                job.id,
-                job.is_anime,
-                execute_job(&*self.file_ops, &job.planned, copy, &mut progress),
-            ));
+            self.record_outcome(job.id, job.is_anime, outcome, &mut result, &mut post);
+            self.tree_changed();
         }
         events::emit(
             &*self.events,
@@ -557,7 +490,87 @@ impl AppState {
                 current: None,
             },
         );
-        out
+        (result, post)
+    }
+
+    /// Writes one finished job into the session; holds the lock only for the update.
+    fn record_outcome(
+        &self,
+        job_id: ItemId,
+        is_anime: bool,
+        outcome: JobResult,
+        result: &mut ApplyResult,
+        post: &mut Vec<ItemId>,
+    ) {
+        let mut session = self.session();
+        let Some(entry) = session.items.get_mut(&job_id) else {
+            return;
+        };
+        match outcome {
+            JobResult::Applied {
+                transfer,
+                destination,
+                moved_subs,
+                sub_errors,
+            } => {
+                if transfer == Transfer::Unchanged {
+                    entry.status = ProcessingStatus::Ready;
+                    result.skipped.push(ItemOutcome {
+                        id: job_id,
+                        reason: describe_issue(&PlanIssue::SameAsSource),
+                    });
+                    return;
+                }
+                if transfer == Transfer::Copied {
+                    result.copied += 1;
+                    entry.applied_destination = Some(destination);
+                    entry.applied_subtitles = moved_subs;
+                } else {
+                    result.moved += 1;
+                    entry.applied_destination = None;
+                    entry.applied_subtitles.clear();
+                    entry.item.path = destination;
+                    for (from, to) in moved_subs {
+                        if let Some(s) = entry.item.subtitles.iter_mut().find(|s| s.path == from) {
+                            s.path = to;
+                        }
+                    }
+                }
+                if sub_errors.is_empty() {
+                    entry.status = ProcessingStatus::Done;
+                } else {
+                    let issue = sub_errors.join("; ");
+                    entry.errors.extend(sub_errors);
+                    entry.status = ProcessingStatus::NeedsAttention {
+                        issue: issue.clone(),
+                    };
+                    result.warnings.push(ItemOutcome {
+                        id: job_id,
+                        reason: issue,
+                    });
+                }
+                if is_anime {
+                    post.push(job_id);
+                }
+            }
+            JobResult::Failed(error) => {
+                tracing::warn!(id = job_id, %error, "apply failed");
+                entry.status = ProcessingStatus::Failed {
+                    error: error.clone(),
+                };
+                result.failed.push(ItemOutcome {
+                    id: job_id,
+                    reason: error,
+                });
+            }
+            JobResult::Cancelled => {
+                entry.status = ProcessingStatus::Ready;
+                result.skipped.push(ItemOutcome {
+                    id: job_id,
+                    reason: "cancelled".into(),
+                });
+            }
+        }
     }
 }
 

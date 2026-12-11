@@ -1,6 +1,6 @@
 //! Serializable tree projection of the session for the UI.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 
 use serde::Serialize;
@@ -144,6 +144,26 @@ pub fn is_actionable(entry: &ItemEntry, planned: Option<&PlannedMove>) -> bool {
         entry.status,
         ProcessingStatus::Ready | ProcessingStatus::Failed { .. }
     ) && planned.is_some_and(PlannedMove::is_actionable)
+}
+
+/// Position of each item in the order the UI list shows them (top to bottom).
+pub fn display_order(entries: &[ItemEntry], planned: &[PlannedMove]) -> HashMap<ItemId, usize> {
+    let tree = build_tree(entries, planned, false);
+    let mut order = HashMap::new();
+    let mut stack: Vec<&TreeNode> = tree.roots.iter().rev().collect();
+    while let Some(node) = stack.pop() {
+        if let Some(id) = node.item_id {
+            let next = order.len();
+            order.entry(id).or_insert(next);
+        }
+        stack.extend(node.children.iter().rev());
+    }
+    order
+}
+
+/// Sorts jobs by display position; ids missing from `order` go last, in id order.
+pub fn sort_by_display_order(jobs: &mut [(ItemId, u64)], order: &HashMap<ItemId, usize>) {
+    jobs.sort_by_key(|(id, _)| (order.get(id).copied().unwrap_or(usize::MAX), *id));
 }
 
 pub fn build_tree(entries: &[ItemEntry], planned: &[PlannedMove], applying: bool) -> TreeSnapshot {
@@ -386,5 +406,48 @@ impl AppState {
             &planned,
             self.applying.load(std::sync::atomic::Ordering::Relaxed),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::PathBuf;
+
+    use super::*;
+    use crate::domain::media::MediaItem;
+    use crate::domain::subtitle::SubtitleFile;
+
+    fn anime_ep(id: ItemId, episode: &str) -> ItemEntry {
+        ItemEntry::new(MediaItem::new(
+            id,
+            PathBuf::from("in").join(format!("Show - {episode}.mkv")),
+            MediaKind::AnimeEpisode {
+                show: "Show".into(),
+                episode: episode.into(),
+            },
+        ))
+    }
+
+    #[test]
+    fn display_order_follows_tree_order_and_ignores_subtitles() {
+        let mut ep1 = anime_ep(2, "1");
+        ep1.item.subtitles.push(SubtitleFile::new(
+            PathBuf::from("in").join("Show - 1.srt"),
+            1,
+        ));
+        let entries = [anime_ep(1, "3"), ep1, anime_ep(3, "2")];
+        let order = display_order(&entries, &[]);
+        assert_eq!(order.len(), 3);
+        assert!(order[&2] < order[&3]);
+        assert!(order[&3] < order[&1]);
+        assert_eq!([order[&2], order[&3], order[&1]], [0, 1, 2]);
+    }
+
+    #[test]
+    fn sort_puts_unknown_ids_last_in_id_order() {
+        let order = HashMap::from([(5, 1), (9, 0)]);
+        let mut jobs = vec![(7, 1), (5, 2), (3, 3), (9, 4), (1, 5)];
+        sort_by_display_order(&mut jobs, &order);
+        assert_eq!(jobs, vec![(9, 4), (5, 2), (1, 5), (3, 3), (7, 1)]);
     }
 }

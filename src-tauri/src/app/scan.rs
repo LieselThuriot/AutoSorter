@@ -88,9 +88,10 @@ fn walk(root: &Path, result: &mut ScanResult) {
             }
         }
         children.sort();
+        let mut subdirs = Vec::new();
         for child in children {
             match std::fs::symlink_metadata(&child) {
-                Ok(m) if m.is_dir() => stack.push(child),
+                Ok(m) if m.is_dir() => subdirs.push(child),
                 Ok(m) if m.file_type().is_symlink() => {
                     if child.is_file() {
                         add_file(&child, result);
@@ -103,6 +104,8 @@ fn walk(root: &Path, result: &mut ScanResult) {
                 }),
             }
         }
+        // Reversed so the stack pops subfolders in sorted order.
+        stack.extend(subdirs.into_iter().rev());
     }
 }
 
@@ -117,5 +120,40 @@ fn add_file(path: &Path, result: &mut ScanResult) {
             }),
         },
         FileType::Other => result.unsupported += 1,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn walk_visits_files_then_subfolders_in_sorted_order() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        for sub in ["S3", "S1", "S2", "S1/Extra"] {
+            std::fs::create_dir_all(root.join(sub)).unwrap();
+        }
+        for f in [
+            "b.mkv",
+            "a.mkv",
+            "S1/x.mkv",
+            "S1/Extra/e.mkv",
+            "S2/y.mkv",
+            "S3/z.mkv",
+        ] {
+            std::fs::write(root.join(f), b"").unwrap();
+        }
+        let mut result = ScanResult::default();
+        walk(root, &mut result);
+        let names: Vec<String> = result
+            .videos
+            .iter()
+            .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(
+            names,
+            ["a.mkv", "b.mkv", "x.mkv", "e.mkv", "y.mkv", "z.mkv"]
+        );
     }
 }
