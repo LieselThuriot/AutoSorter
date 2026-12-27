@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { UiToast } from '../shared/ui';
 import { FakeTauri } from '../testing/fake-tauri';
-import { episode, snapshot } from '../testing/fixtures';
+import { episode, snapshot, subtitle } from '../testing/fixtures';
+import { ItemId } from './api/models';
 import { TAURI } from './api/tauri-platform';
 import { EventsService } from './events.service';
 
@@ -64,5 +65,31 @@ describe('EventsService', () => {
     expect(fake.unlistened.length).toBe(8);
     fake.emit('tree-changed', snapshot());
     expect(service.tree()?.roots).toEqual([]);
+  });
+
+  it('keeps run ids for the whole copy/move run and clears them when nothing moves', () => {
+    const moving = (id: ItemId) => episode(id, {}, { state: 'moving' });
+    expect(service.runIds().size).toBe(0);
+
+    fake.emit('tree-changed', snapshot([moving(1), moving(2), episode(3, {}, { state: 'ready' })]));
+    expect([...service.runIds()]).toEqual([1, 2]);
+
+    fake.emit('tree-changed', snapshot([episode(1, {}, { state: 'done' }), moving(2), episode(3, {}, { state: 'ready' })]));
+    expect([...service.runIds()]).toEqual([1, 2]);
+
+    const before = service.runIds();
+    fake.emit('tree-changed', snapshot([episode(1, {}, { state: 'done' }), moving(2), episode(3, {}, { state: 'ready' })], true));
+    expect(service.runIds()).toBe(before);
+
+    fake.emit('tree-changed', snapshot([episode(1, {}, { state: 'done' }), episode(2, {}, { state: 'failed', error: 'x' })]));
+    expect(service.runIds().size).toBe(0);
+
+    fake.emit('tree-changed', snapshot([moving(4), episode(1, {}, { state: 'done' })]));
+    expect([...service.runIds()]).toEqual([4]);
+  });
+
+  it('ignores subtitles and items outside a run', () => {
+    fake.emit('tree-changed', snapshot([episode(1, { children: [subtitle(1, 0)] }, { state: 'moving' })]));
+    expect([...service.runIds()]).toEqual([1]);
   });
 });

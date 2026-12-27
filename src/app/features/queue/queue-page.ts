@@ -30,7 +30,7 @@ export class QueuePage {
   protected readonly roots = computed(() => this.snapshot()?.roots ?? []);
   protected readonly counts = computed(() => this.snapshot()?.counts);
   protected readonly activity = computed(() => {
-    const a = activityProgress(this.roots(), this.events.progress(), this.actions.mylistRun());
+    const a = activityProgress(this.roots(), this.events.progress(), this.actions.mylistRun(), this.events.runIds());
     return a ? { label: a.label, percent: Math.round(a.progress * 100) } : null;
   });
   protected readonly copyFiles = computed(() => this.settings.settings()?.copyFiles ?? false);

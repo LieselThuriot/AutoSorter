@@ -253,12 +253,15 @@ export interface MyListState {
 
 /**
  * Aggregated progress for group rows. Moving beats hashing beats MyList; media items are
- * deduplicated by item id and subtitles are ignored.
+ * deduplicated by item id and subtitles are ignored. While items are moving, the average covers
+ * the moving items and the run's items that already finished (counted as complete), so the bar
+ * does not fall back when one file finishes. `runIds` is the current copy/move run.
  */
 export function activityProgress(
   nodes: readonly TreeNode[],
   live: ReadonlyMap<ItemId, ItemProgress>,
   mylist: MyListState | null = null,
+  runIds: ReadonlySet<ItemId> = new Set(),
 ): ActivityProgress | null {
   const items = new Map<ItemId, TreeNode>();
   const walk = (n: TreeNode) => {
@@ -271,9 +274,13 @@ export function activityProgress(
 
   const moving = media.filter(([, n]) => n.status?.state === 'moving');
   if (moving.length > 0) {
-    const sum = moving.reduce((acc, [id]) => acc + (live.get(id)?.progress ?? 0), 0);
+    const scope = media.filter(([id, n]) => n.status?.state === 'moving' || runIds.has(id));
+    const sum = scope.reduce((acc, [id, n]) => {
+      if (n.status?.state !== 'moving') return acc + 1;
+      return acc + (live.get(id)?.progress ?? 0);
+    }, 0);
     const copying = moving.some(([id]) => live.get(id)?.phase === 'copying');
-    return { label: copying ? 'Copying' : 'Moving', progress: clamp(sum / moving.length) };
+    return { label: copying ? 'Copying' : 'Moving', progress: clamp(sum / scope.length) };
   }
 
   if (media.some(([, n]) => n.status?.state === 'queued' || n.status?.state === 'hashing')) {

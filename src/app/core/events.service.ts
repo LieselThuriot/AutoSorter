@@ -27,6 +27,9 @@ export class EventsService {
 
   readonly tree = signal<TreeSnapshot | null>(null);
   readonly progress = signal<ReadonlyMap<ItemId, ItemProgress>>(new Map());
+  /** Items of the current copy/move run: every item seen `moving` since the last run ended. */
+  private readonly runIdsState = signal<ReadonlySet<ItemId>>(new Set());
+  readonly runIds = this.runIdsState.asReadonly();
   readonly applyProgress = signal<ApplyProgress | null>(null);
   readonly anidbStatus = signal<AniDbStatus | null>(null);
   readonly malStatus = signal<MalStatusInfo | null>(null);
@@ -78,14 +81,17 @@ export class EventsService {
     if (!tree.applying) this.applyProgress.set(null);
     // Drop progress for items that are no longer hashing/moving.
     const busy = new Set<ItemId>();
+    const moving = new Set<ItemId>();
     const walk = (nodes: TreeSnapshot['roots']) => {
       for (const n of nodes) {
         const s = n.status?.state;
         if (n.itemId !== null && (s === 'hashing' || s === 'moving')) busy.add(n.itemId);
+        if (n.itemId !== null && s === 'moving') moving.add(n.itemId);
         walk(n.children);
       }
     };
     walk(tree.roots);
+    this.updateRunIds(moving);
     const current = this.progress();
     if ([...current.keys()].some((id) => !busy.has(id))) {
       this.progress.set(new Map([...current].filter(([id]) => busy.has(id))));
@@ -95,6 +101,16 @@ export class EventsService {
   setAniDbStatus(status: AniDbStatus): void {
     this.anidbStatus.set(status);
     if (status.state === 'loggedIn' || status.state === 'ready' || status.state === 'disabled') this.loginRequired.set(null);
+  }
+
+  private updateRunIds(moving: ReadonlySet<ItemId>): void {
+    const run = this.runIdsState();
+    if (moving.size === 0) {
+      if (run.size > 0) this.runIdsState.set(new Set());
+      return;
+    }
+    if ([...moving].every((id) => run.has(id))) return;
+    this.runIdsState.set(new Set([...run, ...moving]));
   }
 
   private on<T>(event: string, handler: (payload: T) => void): Promise<Unlisten> {

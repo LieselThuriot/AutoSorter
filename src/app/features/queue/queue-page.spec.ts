@@ -115,4 +115,26 @@ describe('QueuePage activity indicator', () => {
     const { el } = await setup([item(1, { state: 'ready' })]);
     expect(el.querySelector('.activity')).toBeNull();
   });
+
+  it('holds the bar when a file finishes and resets for the next run', async () => {
+    const { fixture, el, events } = await setup([1, 2, 3, 4].map((id) => item(id, { state: 'moving' })));
+    expect(el.querySelector('.activity')?.textContent).toContain('Moving 0%');
+
+    events.setTree(snapshot([item(1, { state: 'done' }), item(2, { state: 'moving' }), item(3, { state: 'moving' }), item(4, { state: 'moving' })]));
+    await fixture.whenStable();
+    expect(el.querySelector('.activity')?.textContent).toContain('Moving 25%');
+
+    events.setTree(snapshot([item(1, { state: 'done' }), item(2, { state: 'done' }), item(3, { state: 'moving' }), item(4, { state: 'moving' })]));
+    events.progress.set(new Map([[3, { id: 3, phase: 'copying', progress: 0.5 }]]));
+    await fixture.whenStable();
+    expect(el.querySelector('.activity')?.textContent).toContain('Copying 63%');
+
+    events.setTree(snapshot([item(1, { state: 'done' }), item(2, { state: 'done' }), item(3, { state: 'done' }), item(4, { state: 'done' })]));
+    await fixture.whenStable();
+    expect(el.querySelector('.activity')).toBeNull();
+
+    events.setTree(snapshot([item(1, { state: 'done' }), item(5, { state: 'moving' })]));
+    await fixture.whenStable();
+    expect(el.querySelector('.activity')?.textContent).toContain('Moving 0%');
+  });
 });

@@ -69,6 +69,7 @@ export class QueueTree {
   readonly roots = input.required<readonly TreeNode[]>();
   readonly progress = input<ReadonlyMap<ItemId, ItemProgress>>(new Map());
   readonly mylistRun = input<MyListState | null>(null);
+  readonly runIds = input<ReadonlySet<ItemId>>(new Set());
   readonly selection = model<SelectionState>(emptySelection);
 
   /** User-collapsed node ids; kept across snapshots (everything else is expanded). */
@@ -83,7 +84,8 @@ export class QueueTree {
   readonly rows = computed<RowView[]>(() => {
     const progress = this.progress();
     const mylist = this.mylistRun();
-    return flattenVisible(this.roots(), this.collapsed()).map((f) => toRow(f, progress, mylist));
+    const runIds = this.runIds();
+    return flattenVisible(this.roots(), this.collapsed()).map((f) => toRow(f, progress, mylist, runIds));
   });
   readonly order = computed(() => this.rows().map((r) => r.node.id));
   readonly focusId = computed(() => {
@@ -332,7 +334,12 @@ const STATUS_BADGE_TONES: Record<ProcessingStatus['state'], UiBadgeTone> = {
   failed: 'danger',
 };
 
-function toRow(f: FlatNode, progressMap: ReadonlyMap<ItemId, ItemProgress>, mylist: MyListState | null = null): RowView {
+function toRow(
+  f: FlatNode,
+  progressMap: ReadonlyMap<ItemId, ItemProgress>,
+  mylist: MyListState | null,
+  runIds: ReadonlySet<ItemId>,
+): RowView {
   const n = f.node;
   const status = n.status;
   const live = n.itemId !== null && n.kind !== 'subtitle' ? progressMap.get(n.itemId) : undefined;
@@ -350,7 +357,7 @@ function toRow(f: FlatNode, progressMap: ReadonlyMap<ItemId, ItemProgress>, myli
   let tone: UiBadgeTone = status ? STATUS_BADGE_TONES[status.state] : 'neutral';
   let detail = status ? statusDetail(status) : null;
   if (group) {
-    const activity = activityProgress([n], progressMap, mylist);
+    const activity = activityProgress([n], progressMap, mylist, runIds);
     if (activity) {
       progress = activity.progress;
       progressLabel = activity.label;

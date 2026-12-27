@@ -74,7 +74,7 @@
     <p>Movies, TV shows and anime are recognised automatically. You can also use the buttons above.</p>
   </div>
 } @else {
-  <app-queue-tree class="tree" [roots]="roots()" [progress]="events.progress()" [mylistRun]="actions.mylistRun()" [(selection)]="selection" />
+  <app-queue-tree class="tree" [roots]="roots()" [progress]="events.progress()" [mylistRun]="actions.mylistRun()" [runIds]="events.runIds()" [(selection)]="selection" />
 }
 
 @if (counts(); as c) {

@@ -258,4 +258,36 @@ describe('QueueTree', () => {
     expect(status).toContain('MyList');
     expect(status).toContain('33%');
   });
+
+  it('group row holds progress while a run file finishes', async () => {
+    const { fixture, el } = await setup();
+    const show = (children: TreeNode[]) => node('tv:show', 'tvShow', { label: 'Show', itemIds: [1, 2, 3, 4], children });
+    const moving = (id: number) => episode(id, {}, { state: 'moving' });
+    const runIds = new Set([1, 2, 3, 4]);
+    fixture.componentRef.setInput('roots', [show([moving(1), moving(2), moving(3), moving(4)])]);
+    fixture.componentRef.setInput('runIds', runIds);
+    fixture.componentRef.setInput('progress', new Map([[1, { id: 1, phase: 'copying', progress: 1 }]]));
+    await fixture.whenStable();
+    expect(el.querySelector('[role=treeitem] .status')?.textContent).toContain('25%');
+
+    fixture.componentRef.setInput('roots', [show([episode(1, {}, { state: 'done' }), moving(2), moving(3), moving(4)])]);
+    fixture.componentRef.setInput('progress', new Map());
+    await fixture.whenStable();
+    const status = el.querySelector('[role=treeitem] .status')?.textContent ?? '';
+    expect(status).toContain('Moving');
+    expect(status).toContain('25%');
+  });
+
+  it('group row ignores files that are not part of the run', async () => {
+    const { fixture, el } = await setup();
+    const show = node('tv:show', 'tvShow', {
+      label: 'Show',
+      itemIds: [1, 2],
+      children: [episode(1, {}, { state: 'done' }), episode(2, {}, { state: 'moving' })],
+    });
+    fixture.componentRef.setInput('roots', [show]);
+    fixture.componentRef.setInput('runIds', new Set([2]));
+    await fixture.whenStable();
+    expect(el.querySelector('[role=treeitem] .status')?.textContent).toContain('0%');
+  });
 });

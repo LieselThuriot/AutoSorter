@@ -184,5 +184,35 @@ describe('tree-model', () => {
       const subOnly = [subtitle(5, 0)];
       expect(activityProgress(subOnly, none)).toBeNull();
     });
+
+    it('holds progress while a run file finishes, counting finished run files as complete', () => {
+      const run = new Set([1, 2, 3, 4]);
+      const done = (id: number) => episode(id, {}, { state: 'done' });
+      expect(activityProgress([done(1), moving(2), moving(3), moving(4)], none, null, run)?.progress).toBe(0.25);
+      expect(activityProgress([done(1), done(2), moving(3), moving(4)], none, null, run)?.progress).toBe(0.5);
+      expect(activityProgress([done(1), done(2), moving(3), moving(4)], new Map([[3, live(3, 'copying', 0.5)]]), null, run)?.progress).toBe(
+        0.625,
+      );
+    });
+
+    it('counts failed run files as processed and ignores files outside the run', () => {
+      const run = new Set([1, 2]);
+      const failed = episode(1, {}, { state: 'failed', error: 'x' });
+      expect(activityProgress([failed, moving(2)], none, null, run)?.progress).toBe(0.5);
+      expect(activityProgress([episode(9, {}, { state: 'done' }), moving(2)], none, null, run)?.progress).toBe(0);
+      expect(activityProgress([episode(9, {}, { state: 'done' }), moving(2)], new Map([[2, live(2, 'copying', 1)]]), null, run)?.progress).toBe(
+        1,
+      );
+    });
+
+    it('a new run starts from zero and ignores files from an earlier run', () => {
+      expect(activityProgress([episode(1, {}, { state: 'done' }), moving(5)], none, null, new Set())?.progress).toBe(0);
+      expect(activityProgress([episode(1, {}, { state: 'done' }), moving(5)], none, null, new Set([5]))?.progress).toBe(0);
+    });
+
+    it('shows nothing for run files when nothing is moving', () => {
+      const run = new Set([1, 2]);
+      expect(activityProgress([episode(1, {}, { state: 'done' }), episode(2, {}, { state: 'ready' })], none, null, run)).toBeNull();
+    });
   });
 });
